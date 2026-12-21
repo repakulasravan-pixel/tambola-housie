@@ -1,0 +1,2 @@
+import {useEffect} from 'react';import {useGameStore} from '../store/useGameStore';
+export function useRoomSync(){const sync=useGameStore(s=>s.sync);useEffect(()=>{const channel='BroadcastChannel'in window?new BroadcastChannel('family-tambola'):null;const update=()=>sync();channel?.addEventListener('message',update);window.addEventListener('room-update',update);const timer=setInterval(sync,1200);return()=>{channel?.removeEventListener('message',update);channel?.close();window.removeEventListener('room-update',update);clearInterval(timer)}},[sync])}
