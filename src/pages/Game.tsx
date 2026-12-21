@@ -44,8 +44,11 @@ export default function Game(){
   },[auto,isHost,room?.started,room?.paused,room?.ended,room?.speed,callNext]);
 
   useEffect(()=>{
-    if(current&&room)announceNumber(current,room.voice);
-  },[current,room]);
+    if(current===undefined||!room)return;
+    announceNumber(current,room.voice);
+    const repeatTimer=setTimeout(()=>announceNumber(current,room.voice),2000);
+    return ()=>clearTimeout(repeatTimer);
+  },[current,room?.code,room?.voice]);
 
   useEffect(()=>{
     if(room?.winners.length){
@@ -65,7 +68,13 @@ export default function Game(){
   const available=useMemo(()=>{
     if(!player||!room)return [];
     const reached=player.tickets.flatMap((ticket,index)=>completedPrizes(ticket,player.marked?.[index]||[]).map(prize=>({index,prize})));
-    const unclaimed=reached.filter(({prize})=>!room.winners.some(winner=>winner.prize===prize));
+    const fullHouseCount=room.winners.filter(winner=>winner.prize==='Full House').length;
+    const unclaimed=reached.filter(({prize})=>{
+      if(prize==='Full House'){
+        return fullHouseCount<room.fullHouseWinners&&!room.winners.some(winner=>winner.name===player.name&&winner.prize===prize);
+      }
+      return !room.winners.some(winner=>winner.prize===prize);
+    });
     return unclaimed.filter((item,index,list)=>list.findIndex(candidate=>candidate.prize===item.prize)===index);
   },[player,room]);
 
